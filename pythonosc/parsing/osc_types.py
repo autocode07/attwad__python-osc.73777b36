@@ -359,7 +359,7 @@ def get_rgba(dgram, start_index):
 
 
 def write_midi(val):
-  """Returns the datagram for the given MIDI message parameter value
+    """Returns the datagram for the given MIDI message parameter value
 
      A valid MIDI message: (port id, status byte, data1, data2).
 
@@ -367,13 +367,33 @@ def write_midi(val):
     - BuildError if the MIDI message could not be converted.
 
   """
-  if len(val) != 4:
-      raise BuildError('MIDI message length is invalid')
-  try:
-    value = sum((value & 0xFF) << 8 * (3-pos) for pos, value in enumerate(val))
-    return struct.pack('>I', value)
-  except struct.error as e:
-    raise BuildError('Wrong argument value passed: {}'.format(e))
+    try:
+        if not isinstance(val, (list, tuple)) or len(val) != 4:
+            raise ValueError("MIDI message must be a tuple/list of 4 elements")
+        
+        port_id, status_byte, data1, data2 = val
+        
+        # Validate port_id (typically 0-15 or similar range)
+        if not isinstance(port_id, int) or port_id < 0 or port_id > 255:
+            raise ValueError("Invalid port ID")
+        
+        # Validate status byte (128-255 for MIDI status bytes)
+        if not isinstance(status_byte, int) or status_byte < 128 or status_byte > 255:
+            raise ValueError("Invalid status byte")
+        
+        # Validate data bytes (0-127 for MIDI data)
+        if not isinstance(data1, int) or data1 < 0 or data1 > 127:
+            raise ValueError("Invalid data1 byte")
+        
+        if not isinstance(data2, int) or data2 < 0 or data2 > 127:
+            raise ValueError("Invalid data2 byte")
+        
+        # Create the datagram - typically port_id + 3-byte MIDI message
+        datagram = bytes([port_id, status_byte, data1, data2])
+        return datagram
+        
+    except (ValueError, TypeError) as e:
+        raise BuildError(f"MIDI message could not be converted: {e}")
 
 
 def get_midi(dgram, start_index):
