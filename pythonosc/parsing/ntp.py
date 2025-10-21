@@ -27,7 +27,21 @@ def ntp_to_system_time(date):
 
     System time is reprensented by seconds since the epoch in UTC.
     """
-    return date - _NTP_DELTA
+    try:
+        # Unpack the NTP time from binary format (two 4-byte big-endian integers)
+        ntp_seconds, ntp_fraction = struct.unpack('>II', date)
+        
+        # Convert NTP seconds to system seconds by subtracting the delta
+        system_seconds = ntp_seconds - _NTP_DELTA
+        
+        # Convert fractional part back to decimal fraction
+        fractional_seconds = float(ntp_fraction) / FRACTIONAL_CONVERSION
+        
+        # Return the combined time as a float
+        return float(system_seconds) + fractional_seconds
+        
+    except (struct.error, ValueError) as e:
+        raise NtpError(e)
 
 def system_time_to_ntp(date):
     """Convert a system time to NTP time.
