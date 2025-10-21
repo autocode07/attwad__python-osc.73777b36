@@ -29,18 +29,22 @@ _BLOB_DGRAM_PAD = 4
 
 
 def write_string(val):
-  """Returns the OSC string equivalent of the given python string.
+    """Returns the OSC string equivalent of the given python string.
 
   Raises:
     - BuildError if the string could not be encoded.
   """
-  try:
-    dgram = val.encode('utf-8')  # Default, but better be explicit.
-  except (UnicodeEncodeError, AttributeError) as e:
-    raise BuildError('Incorrect string, could not encode {}'.format(e))
-  diff = _STRING_DGRAM_PAD - (len(dgram) % _STRING_DGRAM_PAD)
-  dgram += (b'\x00' * diff)
-  return dgram
+    try:
+        # Encode the string to UTF-8 bytes
+        encoded = val.encode('utf-8')
+        # Add null terminator
+        encoded += b'\x00'
+        # Pad to make length a multiple of 4
+        while len(encoded) % _STRING_DGRAM_PAD != 0:
+            encoded += b'\x00'
+        return encoded
+    except UnicodeEncodeError as e:
+        raise BuildError('Could not encode string: {}'.format(e))
 
 
 def get_string(dgram, start_index):
