@@ -313,13 +313,28 @@ def get_date(dgram, start_index):
 
 
 def write_date(system_time):
-  if system_time == IMMEDIATELY:
-    return ntp.IMMEDIATELY
-
-  try:
-    return ntp.system_time_to_ntp(system_time)
-  except ntp.NtpError as ntpe:
-    raise BuildError(ntpe)
+    """Returns the datagram for the given system time parameter value.
+    
+    Raises:
+      - BuildError if the time could not be converted.
+    """
+    # Handle the special case for immediate time
+    if system_time == IMMEDIATELY:
+        return ntp.IMMEDIATELY
+    
+    try:
+        # Convert system time to NTP time
+        ntp_time = ntp.system_time_to_ntp(system_time)
+        
+        # Split into seconds and fractional parts
+        seconds = int(ntp_time)
+        fraction = int((ntp_time - seconds) * ntp.FRACTIONAL_CONVERSION)
+        
+        # Pack as two 32-bit big-endian integers
+        return write_int(seconds) + write_int(fraction)
+        
+    except (struct.error, AttributeError, TypeError) as e:
+        raise BuildError('Wrong argument value passed: {}'.format(e))
 
 
 def write_rgba(val):
